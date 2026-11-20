@@ -1,5 +1,6 @@
 #include "AtmosphereLabGameMode.h"
 
+#include "Algo/Find.h"
 #include "AtmosphereLabRig.h"
 #include "Camera/CameraActor.h"
 #include "Components/InputComponent.h"
@@ -13,9 +14,24 @@
 
 namespace
 {
-	const FName LabCameraTag(TEXT("AtmosphereLabCamera"));
+	struct FLabCameraBinding
+	{
+		FKey Key;
+		FName Tag;
+		const TCHAR* DisplayName;
+	};
+
+	const FLabCameraBinding LabCameras[] = {
+		{ EKeys::Zero, FName(TEXT("AtmosphereLabCamera")), TEXT("Aerial") },
+		{ EKeys::One, FName(TEXT("AtmosphereLabOverview")), TEXT("Overview") },
+		{ EKeys::Two, FName(TEXT("AtmosphereLabShadows")), TEXT("Shadows") },
+		{ EKeys::Three, FName(TEXT("AtmosphereLabHorizon")), TEXT("Horizon") },
+	};
+
 	constexpr float BaselineSunElevation = 25.0f;
+	constexpr float LowSunElevation = 8.0f;
 	constexpr float BaselineAerialStartKm = 0.1f;
+	constexpr float DistantAerialStartKm = 10.0f;
 }
 
 AAtmosphereLabGameMode::AAtmosphereLabGameMode()
@@ -39,26 +55,39 @@ void AAtmosphereLabPlayerController::BeginPlay()
 	{
 		UE_LOG(LogTemp, Error, TEXT("Atmosphere Lab requires an AtmosphereLabRig in the level."));
 	}
-	ApplyBaseline();
+	ResetLab();
+}
+
+void AAtmosphereLabPlayerController::SelectLabCamera(FKey Key)
+{
+	const FLabCameraBinding* Binding = Algo::FindBy(LabCameras, Key, &FLabCameraBinding::Key);
+	if (!Binding)
+	{
+		return;
+	}
 
 	for (TActorIterator<ACameraActor> Camera(GetWorld()); Camera; ++Camera)
 	{
-		if (Camera->ActorHasTag(LabCameraTag))
+		if (Camera->ActorHasTag(Binding->Tag))
 		{
 			SetViewTarget(*Camera);
 			return;
 		}
 	}
-	UE_LOG(LogTemp, Error, TEXT("Atmosphere Lab requires a CameraActor tagged AtmosphereLabCamera."));
+	UE_LOG(LogTemp, Warning, TEXT("Atmosphere Lab could not find a CameraActor tagged %s."), *Binding->Tag.ToString());
 }
 
 void AAtmosphereLabPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
-	InputComponent->BindKey(EKeys::One, IE_Pressed, this, &AAtmosphereLabPlayerController::ApplyBaseline);
-	InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &AAtmosphereLabPlayerController::ApplyLowSun);
-	InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &AAtmosphereLabPlayerController::ApplyDistantStart);
-	InputComponent->BindKey(EKeys::R, IE_Pressed, this, &AAtmosphereLabPlayerController::ApplyBaseline);
+	for (const FLabCameraBinding& Camera : LabCameras)
+	{
+		InputComponent->BindKey(Camera.Key, IE_Pressed, this, &AAtmosphereLabPlayerController::SelectLabCamera);
+	}
+	InputComponent->BindKey(EKeys::Five, IE_Pressed, this, &AAtmosphereLabPlayerController::SetHighSun);
+	InputComponent->BindKey(EKeys::Six, IE_Pressed, this, &AAtmosphereLabPlayerController::SetLowSun);
+	InputComponent->BindKey(EKeys::Nine, IE_Pressed, this, &AAtmosphereLabPlayerController::ToggleAerialStart);
+	InputComponent->BindKey(EKeys::R, IE_Pressed, this, &AAtmosphereLabPlayerController::ResetLab);
 }
 
 const AAtmosphereLabRig* AAtmosphereLabPlayerController::GetLabRig() const
@@ -66,31 +95,60 @@ const AAtmosphereLabRig* AAtmosphereLabPlayerController::GetLabRig() const
 	return IsValid(LabRig) ? LabRig.Get() : nullptr;
 }
 
-void AAtmosphereLabPlayerController::ApplyBaseline()
+const TCHAR* AAtmosphereLabPlayerController::GetLabCameraName() const
 {
-	ApplyPreset(BaselineSunElevation, BaselineAerialStartKm);
-}
-
-void AAtmosphereLabPlayerController::ApplyLowSun()
-{
-	ApplyPreset(8.0f, BaselineAerialStartKm);
-}
-
-void AAtmosphereLabPlayerController::ApplyDistantStart()
-{
-	ApplyPreset(BaselineSunElevation, 10.0f);
-}
-
-void AAtmosphereLabPlayerController::ApplyPreset(float SunElevation, float AerialStartKm)
-{
-	if (!IsValid(LabRig))
+	const AActor* View = GetViewTarget();
+	if (IsValid(View))
 	{
-		return;
+		const FLabCameraBinding* Binding = Algo::FindByPredicate(LabCameras, [View](const FLabCameraBinding& Camera)
+		{
+			return View->ActorHasTag(Camera.Tag);
+		});
+		if (Binding)
+		{
+			return Binding->DisplayName;
+		}
 	}
+	return TEXT("Unassigned");
+}
 
-	LabRig->SunElevation = SunElevation;
-	LabRig->ApplySettings();
-	LabRig->SkyAtmosphere->SetAerialPerspectiveStartDepth(AerialStartKm);
+void AAtmosphereLabPlayerController::ResetLab()
+{
+	SetHighSun();
+	if (IsValid(LabRig))
+	{
+		LabRig->SkyAtmosphere->SetAerialPerspectiveStartDepth(BaselineAerialStartKm);
+	}
+	SelectLabCamera(EKeys::Zero);
+}
+
+void AAtmosphereLabPlayerController::SetHighSun()
+{
+	SetSunElevation(BaselineSunElevation);
+}
+
+void AAtmosphereLabPlayerController::SetLowSun()
+{
+	SetSunElevation(LowSunElevation);
+}
+
+void AAtmosphereLabPlayerController::SetSunElevation(float Elevation)
+{
+	if (IsValid(LabRig))
+	{
+		LabRig->SunElevation = Elevation;
+		LabRig->ApplySettings();
+	}
+}
+
+void AAtmosphereLabPlayerController::ToggleAerialStart()
+{
+	if (IsValid(LabRig))
+	{
+		USkyAtmosphereComponent* Sky = LabRig->SkyAtmosphere;
+		const bool bAtBaseline = FMath::IsNearlyEqual(Sky->AerialPerspectiveStartDepth, BaselineAerialStartKm);
+		Sky->SetAerialPerspectiveStartDepth(bAtBaseline ? DistantAerialStartKm : BaselineAerialStartKm);
+	}
 }
 
 void AAtmosphereLabHUD::DrawHUD()
@@ -110,15 +168,17 @@ void AAtmosphereLabHUD::DrawHUD()
 	}
 
 	const float Scale = FMath::Min(Canvas->ClipX / 760.0f, 1.0f);
-	DrawRect(FLinearColor(0.014f, 0.024f, 0.036f, 0.9f), 16 * Scale, 16 * Scale, 676 * Scale, 92 * Scale);
+	DrawRect(FLinearColor(0.014f, 0.024f, 0.036f, 0.9f), 16 * Scale, 16 * Scale, 676 * Scale, 114 * Scale);
 	DrawText(
 		FString::Printf(TEXT("Sun %.0f deg  |  Azimuth %.0f deg  |  %.0f lux  |  EV100 %.1f"),
 			Rig->SunElevation, Rig->SunAzimuth, Rig->SunLux, Rig->FixedEV100),
 		FLinearColor::White, 28 * Scale, 27 * Scale, GEngine->GetMediumFont(), Scale);
 	DrawText(
-		FString::Printf(TEXT("Aerial start %.1f km  |  Sky light %s"), Rig->SkyAtmosphere->AerialPerspectiveStartDepth,
-			Rig->SkyLight->IsVisible() ? TEXT("on") : TEXT("off")),
+		FString::Printf(TEXT("View %s  |  Aerial start %.1f km  |  Sky light %s"), Controller->GetLabCameraName(),
+			Rig->SkyAtmosphere->AerialPerspectiveStartDepth, Rig->SkyLight->IsVisible() ? TEXT("on") : TEXT("off")),
 		FLinearColor(0.67f, 0.86f, 1.0f), 28 * Scale, 52 * Scale, GEngine->GetMediumFont(), Scale);
-	DrawText(TEXT("1  Baseline     2  Low sun     3  Aerial start 10 km     R  Reset"),
+	DrawText(TEXT("0  Aerial     1  Overview     2  Shadows     3  Horizon"),
 		FLinearColor::White, 28 * Scale, 79 * Scale, GEngine->GetSmallFont(), Scale);
+	DrawText(TEXT("5  Sun 25 deg     6  Sun 8 deg     9  Aerial depth     R  Reset"),
+		FLinearColor::White, 28 * Scale, 101 * Scale, GEngine->GetSmallFont(), Scale);
 }

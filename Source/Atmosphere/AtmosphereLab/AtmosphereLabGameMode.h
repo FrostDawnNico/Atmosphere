@@ -25,6 +25,7 @@ class ATMOSPHERE_API AAtmosphereLabPlayerController : public APlayerController
 public:
 	AAtmosphereLabPlayerController();
 	const AAtmosphereLabRig* GetLabRig() const;
+	const TCHAR* GetLabCameraName() const;
 
 protected:
 	virtual void BeginPlay() override;
@@ -34,10 +35,12 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<AAtmosphereLabRig> LabRig;
 
-	void ApplyBaseline();
-	void ApplyLowSun();
-	void ApplyDistantStart();
-	void ApplyPreset(float SunElevation, float AerialStartKm);
+	void SelectLabCamera(FKey Key);
+	void ResetLab();
+	void SetHighSun();
+	void SetLowSun();
+	void SetSunElevation(float Elevation);
+	void ToggleAerialStart();
 };
 
 UCLASS()
