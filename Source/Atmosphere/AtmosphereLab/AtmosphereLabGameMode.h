@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "AtmosphereLabGameMode.generated.h"
 
+class AAtmosphereLabCharacter;
 class AAtmosphereLabRig;
 
 UCLASS()
@@ -15,6 +16,9 @@ class ATMOSPHERE_API AAtmosphereLabGameMode : public AGameModeBase
 
 public:
 	AAtmosphereLabGameMode();
+
+protected:
+	virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
 };
 
 UCLASS()
@@ -30,12 +34,17 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;
+	virtual void PlayerTick(float DeltaTime) override;
 
 private:
 	UPROPERTY(Transient)
 	TObjectPtr<AAtmosphereLabRig> LabRig;
 
+	AAtmosphereLabCharacter* GetWalkingCharacter() const;
 	void SelectLabCamera(FKey Key);
+	void SelectWalkCamera();
+	void TurnWalkCamera(float Value);
+	void PitchWalkCamera(float Value);
 	void ResetLab();
 	void SetHighSun();
 	void SetLowSun();
