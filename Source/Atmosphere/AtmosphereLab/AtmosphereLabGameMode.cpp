@@ -86,6 +86,15 @@ void AAtmosphereLabPlayerController::BeginPlay()
 	ResetLab();
 }
 
+void AAtmosphereLabPlayerController::OnPossess(APawn* PawnToPossess)
+{
+	Super::OnPossess(PawnToPossess);
+	if (AAtmosphereLabCharacter* WalkPawn = GetPawn<AAtmosphereLabCharacter>())
+	{
+		SetViewTarget(WalkPawn);
+	}
+}
+
 void AAtmosphereLabPlayerController::SelectLabCamera(FKey Key)
 {
 	const FLabCameraBinding* Binding = Algo::FindBy(LabCameras, Key, &FLabCameraBinding::Key);
@@ -214,7 +223,6 @@ void AAtmosphereLabPlayerController::ResetLab()
 		LabRig->SkyLight->SetVisibility(true);
 		LabRig->SkyAtmosphere->SetAerialPerspectiveStartDepth(BaselineAerialStartKm);
 	}
-	SelectLabCamera(EKeys::Zero);
 	if (AAtmosphereLabCharacter* WalkPawn = GetPawn<AAtmosphereLabCharacter>())
 	{
 		if (const APlayerStart* Start = FindWalkStart(GetWorld()))
@@ -224,8 +232,10 @@ void AAtmosphereLabPlayerController::ResetLab()
 			if (WalkPawn->TeleportTo(Start->GetActorLocation(), SpawnRotation))
 			{
 				SetControlRotation(SpawnRotation);
+				RotationInput = FRotator::ZeroRotator;
 			}
 		}
+		SetViewTarget(WalkPawn);
 	}
 }
 
