@@ -49,6 +49,7 @@ private:
 	void SetHighSun();
 	void SetLowSun();
 	void SetSunElevation(float Elevation);
+	void ToggleSkyLight();
 	void ToggleAerialStart();
 };
 

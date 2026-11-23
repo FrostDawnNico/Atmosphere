@@ -127,6 +127,7 @@ void AAtmosphereLabPlayerController::SetupInputComponent()
 	InputComponent->BindKey(EKeys::Four, IE_Pressed, this, &AAtmosphereLabPlayerController::SelectWalkCamera);
 	InputComponent->BindKey(EKeys::Five, IE_Pressed, this, &AAtmosphereLabPlayerController::SetHighSun);
 	InputComponent->BindKey(EKeys::Six, IE_Pressed, this, &AAtmosphereLabPlayerController::SetLowSun);
+	InputComponent->BindKey(EKeys::Seven, IE_Pressed, this, &AAtmosphereLabPlayerController::ToggleSkyLight);
 	InputComponent->BindKey(EKeys::Nine, IE_Pressed, this, &AAtmosphereLabPlayerController::ToggleAerialStart);
 	InputComponent->BindKey(EKeys::R, IE_Pressed, this, &AAtmosphereLabPlayerController::ResetLab);
 	InputComponent->BindAxisKey(EKeys::MouseX, this, &AAtmosphereLabPlayerController::TurnWalkCamera);
@@ -204,6 +205,7 @@ void AAtmosphereLabPlayerController::ResetLab()
 	SetHighSun();
 	if (IsValid(LabRig))
 	{
+		LabRig->SkyLight->SetVisibility(true);
 		LabRig->SkyAtmosphere->SetAerialPerspectiveStartDepth(BaselineAerialStartKm);
 	}
 	SelectLabCamera(EKeys::Zero);
@@ -237,6 +239,15 @@ void AAtmosphereLabPlayerController::SetSunElevation(float Elevation)
 	{
 		LabRig->SunElevation = Elevation;
 		LabRig->ApplySettings();
+	}
+}
+
+void AAtmosphereLabPlayerController::ToggleSkyLight()
+{
+	if (IsValid(LabRig))
+	{
+		USkyLightComponent* SkyLight = LabRig->SkyLight;
+		SkyLight->SetVisibility(!SkyLight->IsVisible());
 	}
 }
 
@@ -278,6 +289,6 @@ void AAtmosphereLabHUD::DrawHUD()
 		FLinearColor(0.67f, 0.86f, 1.0f), 28 * Scale, 52 * Scale, GEngine->GetMediumFont(), Scale);
 	DrawText(TEXT("0  Aerial     1  Overview     2  Shadows     3  Horizon     4  Walk (WASD + mouse)"),
 		FLinearColor::White, 28 * Scale, 79 * Scale, GEngine->GetSmallFont(), Scale);
-	DrawText(TEXT("5  Sun 25 deg     6  Sun 8 deg     9  Aerial depth     R  Reset"),
+	DrawText(TEXT("5  Sun 25 deg     6  Sun 8 deg     7  Sky light     9  Aerial depth     R  Reset"),
 		FLinearColor::White, 28 * Scale, 101 * Scale, GEngine->GetSmallFont(), Scale);
 }
