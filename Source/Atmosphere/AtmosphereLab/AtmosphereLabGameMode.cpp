@@ -33,6 +33,8 @@ namespace
 
 	constexpr float BaselineSunElevation = 25.0f;
 	constexpr float LowSunElevation = 8.0f;
+	constexpr float BaselineEV100 = 15.0f;
+	constexpr float BrighterEV100 = 13.0f;
 	constexpr float BaselineAerialStartKm = 0.1f;
 	constexpr float DistantAerialStartKm = 10.0f;
 	constexpr float WalkLookScale = 1.5f;
@@ -128,8 +130,10 @@ void AAtmosphereLabPlayerController::SetupInputComponent()
 	InputComponent->BindKey(EKeys::Five, IE_Pressed, this, &AAtmosphereLabPlayerController::SetHighSun);
 	InputComponent->BindKey(EKeys::Six, IE_Pressed, this, &AAtmosphereLabPlayerController::SetLowSun);
 	InputComponent->BindKey(EKeys::Seven, IE_Pressed, this, &AAtmosphereLabPlayerController::ToggleSkyLight);
+	InputComponent->BindKey(EKeys::Eight, IE_Pressed, this, &AAtmosphereLabPlayerController::ToggleExposure);
 	InputComponent->BindKey(EKeys::Nine, IE_Pressed, this, &AAtmosphereLabPlayerController::ToggleAerialStart);
 	InputComponent->BindKey(EKeys::R, IE_Pressed, this, &AAtmosphereLabPlayerController::ResetLab);
+	InputComponent->BindKey(EKeys::H, IE_Pressed, this, &AAtmosphereLabPlayerController::ToggleLabHUD);
 	InputComponent->BindAxisKey(EKeys::MouseX, this, &AAtmosphereLabPlayerController::TurnWalkCamera);
 	InputComponent->BindAxisKey(EKeys::MouseY, this, &AAtmosphereLabPlayerController::PitchWalkCamera);
 }
@@ -202,9 +206,11 @@ const TCHAR* AAtmosphereLabPlayerController::GetLabCameraName() const
 
 void AAtmosphereLabPlayerController::ResetLab()
 {
-	SetHighSun();
 	if (IsValid(LabRig))
 	{
+		LabRig->SunElevation = BaselineSunElevation;
+		LabRig->FixedEV100 = BaselineEV100;
+		LabRig->ApplySettings();
 		LabRig->SkyLight->SetVisibility(true);
 		LabRig->SkyAtmosphere->SetAerialPerspectiveStartDepth(BaselineAerialStartKm);
 	}
@@ -251,6 +257,16 @@ void AAtmosphereLabPlayerController::ToggleSkyLight()
 	}
 }
 
+void AAtmosphereLabPlayerController::ToggleExposure()
+{
+	if (IsValid(LabRig))
+	{
+		const bool bAtBaseline = FMath::IsNearlyEqual(LabRig->FixedEV100, BaselineEV100);
+		LabRig->FixedEV100 = bAtBaseline ? BrighterEV100 : BaselineEV100;
+		LabRig->ApplySettings();
+	}
+}
+
 void AAtmosphereLabPlayerController::ToggleAerialStart()
 {
 	if (IsValid(LabRig))
@@ -258,6 +274,14 @@ void AAtmosphereLabPlayerController::ToggleAerialStart()
 		USkyAtmosphereComponent* Sky = LabRig->SkyAtmosphere;
 		const bool bAtBaseline = FMath::IsNearlyEqual(Sky->AerialPerspectiveStartDepth, BaselineAerialStartKm);
 		Sky->SetAerialPerspectiveStartDepth(bAtBaseline ? DistantAerialStartKm : BaselineAerialStartKm);
+	}
+}
+
+void AAtmosphereLabPlayerController::ToggleLabHUD()
+{
+	if (AHUD* LabHUD = GetHUD())
+	{
+		LabHUD->ShowHUD();
 	}
 }
 
@@ -289,6 +313,6 @@ void AAtmosphereLabHUD::DrawHUD()
 		FLinearColor(0.67f, 0.86f, 1.0f), 28 * Scale, 52 * Scale, GEngine->GetMediumFont(), Scale);
 	DrawText(TEXT("0  Aerial     1  Overview     2  Shadows     3  Horizon     4  Walk (WASD + mouse)"),
 		FLinearColor::White, 28 * Scale, 79 * Scale, GEngine->GetSmallFont(), Scale);
-	DrawText(TEXT("5  Sun 25 deg     6  Sun 8 deg     7  Sky light     9  Aerial depth     R  Reset"),
+	DrawText(TEXT("5  Sun 25 deg     6  Sun 8 deg     7  Sky light     8  Exposure     9  Aerial depth     R  Reset     H  HUD"),
 		FLinearColor::White, 28 * Scale, 101 * Scale, GEngine->GetSmallFont(), Scale);
 }

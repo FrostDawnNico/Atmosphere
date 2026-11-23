@@ -50,7 +50,9 @@ private:
 	void SetLowSun();
 	void SetSunElevation(float Elevation);
 	void ToggleSkyLight();
+	void ToggleExposure();
 	void ToggleAerialStart();
+	void ToggleLabHUD();
 };
 
 UCLASS()
