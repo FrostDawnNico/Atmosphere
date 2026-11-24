@@ -31,16 +31,16 @@ public:
 	TObjectPtr<UPostProcessComponent> Exposure;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Atmosphere Lab", meta=(ClampMin="-90.0", ClampMax="90.0", Units="deg"))
-	float SunElevation = 25.0f;
+	float SunElevation = 25.0f; // 高度角
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Atmosphere Lab", meta=(Units="deg"))
-	float SunAzimuth = 30.0f;
+	float SunAzimuth = 30.0f; // 方位角
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Atmosphere Lab", meta=(ClampMin="0.0", Units="lx"))
-	float SunLux = 100000.0f;
+	float SunLux = 100000.0f; // 光照度
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Atmosphere Lab", meta=(ClampMin="-10.0", ClampMax="20.0"))
-	float FixedEV100 = 15.0f;
+	float FixedEV100 = 15.0f; // 曝光值
 
 	UFUNCTION(BlueprintCallable, CallInEditor, Category="Atmosphere Lab")
 	void ApplySettings();
