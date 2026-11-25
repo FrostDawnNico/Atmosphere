@@ -30,6 +30,7 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Atmosphere Lab")
 	TObjectPtr<UPostProcessComponent> Exposure;
 
+	// ClampMin 和 ClampMax 约束 Details 面板的输入范围。
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Atmosphere Lab", meta=(ClampMin="-90.0", ClampMax="90.0", Units="deg"))
 	float SunElevation = 25.0f; // 高度角
 
