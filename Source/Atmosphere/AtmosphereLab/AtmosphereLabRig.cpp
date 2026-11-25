@@ -31,7 +31,7 @@ AAtmosphereLabRig::AAtmosphereLabRig()
 	Exposure->bUnbound = true; // 显式默认值
 	Exposure->Priority = 100.0f; // 默认 0.0f，提高后处理优先级
 
-	// 启用曝光覆盖，固定 EV100 的上下限在 ApplySettings 中设置。
+	// 覆盖默认后处理的曝光设置
 	auto& Settings = Exposure->Settings;
 	Settings.bOverride_AutoExposureMinBrightness = true; // 最小曝光覆盖开关
 	Settings.bOverride_AutoExposureMaxBrightness = true; // 最大曝光覆盖开关
@@ -40,9 +40,9 @@ AAtmosphereLabRig::AAtmosphereLabRig()
 	Settings.bOverride_LocalExposureMethod = true; // 局部曝光算法
 	Settings.LocalExposureMethod = ELocalExposureMethod::Bilateral; // 显式默认，双边滤波，画面亮度分成整体亮暗和细节两层
 	Settings.bOverride_LocalExposureHighlightContrastScale = true; // 高光对比度
-	Settings.LocalExposureHighlightContrastScale = 1.0f; // 项目全局设置为 0.8
+	Settings.LocalExposureHighlightContrastScale = 1.0f; // 项目默认 0.8
 	Settings.bOverride_LocalExposureShadowContrastScale = true; // 暗部对比度
-	Settings.LocalExposureShadowContrastScale = 1.0f; // 项目全局设置为 0.8
+	Settings.LocalExposureShadowContrastScale = 1.0f; // 项目默认 0.8
 	Settings.bOverride_LocalExposureDetailStrength = true; // 细节强度
 	Settings.LocalExposureDetailStrength = 1.0f; // 显式默认
 }
@@ -59,7 +59,7 @@ void AAtmosphereLabRig::ApplySettings()
 	Sun->SetIntensity(FMath::Max(SunLux, 0.0f)); // 约束传入值
 
 	const float ExposureEV = FMath::Clamp(FixedEV100, -10.0f, 20.0f);
-	// 上下限设为同一个 EV100，避免自动曝光补偿干扰对照。
+	// 锁定曝光，方便对照
 	Exposure->Settings.AutoExposureMinBrightness = ExposureEV;
 	Exposure->Settings.AutoExposureMaxBrightness = ExposureEV;
 }
