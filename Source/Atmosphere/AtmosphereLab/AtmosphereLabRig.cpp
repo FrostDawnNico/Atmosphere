@@ -6,6 +6,8 @@
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 
+#include "Components/ExponentialHeightFogComponent.h"
+
 AAtmosphereLabRig::AAtmosphereLabRig()
 {
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
@@ -17,12 +19,18 @@ AAtmosphereLabRig::AAtmosphereLabRig()
 	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight"));
 	Exposure = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Exposure"));
 
+	// L2 new
+	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Fog"));
+	
 	// 挂接
 	Sun->SetupAttachment(RootComponent);
 	SkyAtmosphere->SetupAttachment(RootComponent);
 	SkyLight->SetupAttachment(RootComponent);
 	Exposure->SetupAttachment(RootComponent);
 
+	// L2 new
+	Fog->SetupAttachment(RootComponent);
+	
 	Sun->SetMobility(EComponentMobility::Movable); // 显式默认值
 	Sun->SetAtmosphereSunLight(true); // 显式默认值
 	SkyLight->SetMobility(EComponentMobility::Movable); // 默认 Stationary
@@ -31,6 +39,11 @@ AAtmosphereLabRig::AAtmosphereLabRig()
 	Exposure->bUnbound = true; // 显式默认值
 	Exposure->Priority = 100.0f; // 默认 0.0f，提高后处理优先级
 
+	// L2 new
+	Fog->SetFogDensity(0.0f);
+	Fog->SetSecondFogDensity(0.0f);
+	Fog->SetVolumetricFog(false);
+	
 	// 覆盖默认后处理的曝光设置
 	auto& Settings = Exposure->Settings;
 	Settings.bOverride_AutoExposureMinBrightness = true; // 最小曝光覆盖开关
@@ -62,4 +75,9 @@ void AAtmosphereLabRig::ApplySettings()
 	// 锁定曝光，方便对照
 	Exposure->Settings.AutoExposureMinBrightness = ExposureEV;
 	Exposure->Settings.AutoExposureMaxBrightness = ExposureEV;
+	
+	// L2 new
+	Fog->SetFogDensity(FMath::Clamp(FogDensity, 0.0f, 10.0f));
+	
+		
 }
